@@ -1,0 +1,18 @@
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+# working files from a run
+work/
+build/
+Transcripts/
+*.pdf
+!example/*.pdf
+# python
+__pycache__/
+*.pyc
+.DS_Store

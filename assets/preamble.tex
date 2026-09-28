@@ -1,0 +1,71 @@
+% lecture-notes-builder preamble
+% Usage: \input{preamble.tex} is NOT enough on its own -- this file starts the
+% document class, so make it the first thing in notes.tex:
+%     \input{preamble}
+%     \begin{document} ... \end{document}
+% Set the course name and the two brand colours in the "PER COURSE" block below.
+
+\documentclass[11pt,a4paper]{report}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}      % scalable font; minimal TeX Live often lacks lmodern
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{multicol}
+\usepackage[font=small,labelformat=empty]{caption}  % needed for \caption*
+
+% ----------------------------- PER COURSE -----------------------------
+\newcommand{\coursename}{COURSE CODE --- Lecture Notes}
+\definecolor{brandblue}{HTML}{003D7C}   % headings, key boxes
+\definecolor{brandorange}{HTML}{EF7C00} % lecturer's-explanation boxes
+% ----------------------------------------------------------------------
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{brandblue}}{Lecture \thechapter}{8pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{brandblue}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{brandblue!80!black}}{\thesubsection}{1em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \coursename}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+
+% --- boxes -------------------------------------------------------------
+\newtcolorbox{keybox}[1][Key points]{colback=brandblue!5,colframe=brandblue,
+  fonttitle=\bfseries,title=#1,breakable}
+\newtcolorbox{lecturer}[1][Lecturer's explanation]{colback=brandorange!6,
+  colframe=brandorange!85!black,fonttitle=\bfseries,title=#1,breakable}
+\newtcolorbox{exambox}[1][Exam / trade-offs]{colback=red!4,colframe=red!60!black,
+  fonttitle=\bfseries,title=#1,breakable}
+\newtcolorbox{adminbox}[1][Admin]{colback=gray!8,colframe=gray!60!black,
+  fonttitle=\bfseries,title=#1,breakable}
+
+% --- embedding slide pages: \slide{deck}{page}{caption} ----------------
+% #1 is the deck filename without .pdf, in the build directory.
+\newcommand{\slide}[3]{%
+  \begin{figure}[H]\centering
+  \fbox{\includegraphics[width=0.72\linewidth,page=#2]{#1.pdf}}
+  \caption*{\small\textit{Slide #1--#2:} #3}
+  \end{figure}}
+\newcommand{\slidesmall}[3]{%
+  \begin{figure}[H]\centering
+  \fbox{\includegraphics[width=0.55\linewidth,page=#2]{#1.pdf}}
+  \caption*{\small\textit{Slide #1--#2:} #3}
+  \end{figure}}
+
+\newcommand{\term}[1]{\textbf{\color{brandblue}#1}}
