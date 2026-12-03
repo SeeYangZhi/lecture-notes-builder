@@ -11,7 +11,7 @@ work/
 build/
 Transcripts/
 *.pdf
-!example/*.pdf
+!skills/lecture-notes-builder/example/*.pdf
 # python
 __pycache__/
 *.pyc

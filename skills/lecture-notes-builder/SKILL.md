@@ -7,7 +7,7 @@ description: Build detailed LaTeX/PDF lecture notes for a course by merging slid
 
 Turn a folder of lecture slide decks + recordings into one LaTeX PDF detailed enough to replace attending the lectures: every slide written out, plus everything the lecturer said around it.
 
-**Relationship to other skills:** if a `lecture-transcriber` skill is available, use it for step 2 instead of the instructions here; this skill owns the notes, not the transcription. If the user only wants a transcript, stop after step 2.
+**Relationship to other skills:** transcription belongs to the `lecture-transcriber` skill, which ships in the same repository. This skill owns the notes. If the user only wants a transcript, stop after step 2.
 
 ## 1. Scope and inventory
 
@@ -19,11 +19,23 @@ List the course folder recursively. Expect `Lecture N/` folders holding a slide 
 - a slide file with **no extension** — check with `file`; it is usually still a PDF;
 - decks as `.pptx` — convert with `soffice --headless --convert-to pdf` (or ask the user for a PDF export) so page-level embedding works.
 
-**Preflight.** These are needed; check and install what is missing: `pdftotext`, `pdfimages`, `pdftoppm`, `pdfinfo` (poppler-utils), `pdflatex` with `tcolorbox`, `titlesec`, `tabularx`, `caption`, `microtype` (TeX Live), `ghostscript` (final size reduction), `ffmpeg` (only if transcribing). Verify a package with `kpsewhich <pkg>.sty` rather than assuming.
+**Preflight.** These are needed; check and install what is missing:
+
+- `pdftotext`, `pdfimages`, `pdftoppm`, `pdfinfo` (poppler);
+- `pdflatex` with `tcolorbox`, `titlesec`, `tabularx`, `caption`, `microtype` (TeX Live) — verify a package with `kpsewhich <pkg>.sty` rather than assuming;
+- Pillow for contact sheets (`pip install pillow`, or run the script with `uv run --with pillow`);
+- `ghostscript`, to shrink the source decks before the final build;
+- `ffmpeg` and `cmake`, only if transcribing.
 
 ## 2. Transcripts
 
-Read `references/transcription.md`. Summary: run whisper.cpp on the user's own machine, GPU-accelerated where possible, and write one `.txt` per recording into a `Transcripts/` folder beside the lectures. `scripts/transcribe_local.sh` does the whole loop on macOS and Linux and is resumable. If the shell available to you is a short-lived sandbox, that file explains the chunked fallback.
+If transcripts do not exist yet, use the `lecture-transcriber` skill. From this skill's folder its script is a sibling:
+
+```bash
+bash ../lecture-transcriber/scripts/transcribe.sh "/path/Course/Lectures"
+```
+
+That writes one `.txt` per recording into `Lectures/Transcripts/`, skips recordings already done, and builds whisper.cpp on first use. If that skill is not installed, any plain-text transcript per recording will do.
 
 Before reading transcripts into context, reflow them: whisper writes one short line per utterance, which wastes a lot of tokens.
 
@@ -36,11 +48,13 @@ Read each lecture's transcript **in full**. Skimming drops exactly the explanati
 ## 3. Choose the slides to embed
 
 ```bash
-bash scripts/slide_scan.sh "Lecture 1/deck.pdf"     # per page: chars/images
+bash scripts/slide_scan.sh "Lecture 1/deck.pdf"     # per page: chars, images, figures
 python3 scripts/contact_sheet.py deck.pdf 8,11,13 sheet.png   # then LOOK at sheet.png
 ```
 
-Pages with two or more real images (a template logo counts as one) are diagram slides: embed them. Caption them from the rendered image, never from the page title alone. Zoom one page to ~110 dpi when a table or figure has to be reproduced exactly.
+`slide_scan.sh` counts the images on each page and discounts the ones that belong to the slide template (the same logo on most pages), so its `figures` column and its suggested page list point at real diagram slides. It only sees raster images: a diagram drawn from vector shapes appears as a page with few characters and no images, so also render a contact sheet of the whole deck (`1-999`) and look for those.
+
+Embed the diagram slides. Caption them from the rendered image, never from the page title alone. Zoom one page to ~110 dpi when a table or figure has to be reproduced exactly.
 
 ## 4. Write the notes
 
@@ -48,7 +62,7 @@ One chapter per lecture, following slide order, one `Ln.tex` per lecture plus a 
 
 Read `references/authoring.md` for what must survive from the transcript (examples, analogies, student questions, corrections, admin, quiz walkthroughs, exam hints), how the four box types are used, and how to caption embedded slides.
 
-Copy `assets/preamble.tex` into the build directory and set the course name and two brand colours at the top. It defines `keybox`, `lecturer`, `exambox`, `adminbox`, `\slide`, `\slidesmall` and `\term`.
+Copy `assets/preamble.tex` into the build directory and set the course name and two brand colours at the top. It defines `keybox`, `lecturer`, `exambox`, `adminbox`, `\slide`, `\slidesmall` and `\term`. `example/` holds a minimal master file, one chapter and a two-page placeholder deck to start from.
 
 ## 5. Build and deliver
 
@@ -56,7 +70,7 @@ Copy `assets/preamble.tex` into the build directory and set the course name and 
 pdflatex -interaction=nonstopmode notes.tex   # twice, for the ToC
 ```
 
-Embedded slide pages make the PDF large. Shrink the **source decks** first — `gs -dPDFSETTINGS=/ebook` took one build from 36 MB to 3 MB with no visible loss — rather than the finished document.
+Embedded slide pages make the PDF large. Shrink the **source decks** before the final build — `gs -dPDFSETTINGS=/ebook` took one build from 36 MB to 3 MB with no visible loss — rather than the finished document, and keep the originals.
 
 ## 6. Verify before handing over
 
